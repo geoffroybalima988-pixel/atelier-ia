@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atelier IA</title>
+<meta name="theme-color" content="#1B1F3B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{
+  --ink:#1B1F3B; --ink2:#2A2F55; --sand:#F4EFE6; --card:#FFFFFF; --ocre:#E8A93A; --ocre-d:#B97C12;
+  --text:#1B1F3B; --muted:#5E6280; --line:#DDD6C8; --ok:#2E7D5B;
+}
+@media (prefers-color-scheme:dark){
+  :root{--sand:#14172E; --card:#1E2245; --text:#F4EFE6; --muted:#A9ADC9; --line:#33396A; --ocre-d:#E8A93A}
+}
+*{box-sizing:border-box}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--sand);color:var(--text);
+  font:16px/1.55 "Iowan Old Style","Palatino Linotype",Georgia,serif;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:var(--ink);color:#F4EFE6;padding:28px 20px 20px}
+.wrap{max-width:680px;margin:0 auto}
+h1{margin:0;font-size:2rem;letter-spacing:-.01em;font-weight:700}
+header p{margin:6px 0 0;color:#C9CBE0;max-width:46ch}
+nav{display:flex;gap:6px;margin-top:20px}
+nav button{flex:1;padding:11px 8px;border:0;border-radius:10px 10px 0 0;background:var(--ink2);color:#C9CBE0;
+  font:600 .95rem system-ui,sans-serif;cursor:pointer}
+nav button[aria-selected=true]{background:var(--sand);color:var(--text)}
+main{padding:22px 20px 40px}
+section[hidden]{display:none}
+label{display:block;margin:14px 0 5px;font:600 .9rem system-ui,sans-serif}
+input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--text);font:1rem system-ui,sans-serif}
+textarea{min-height:92px;resize:vertical}
+:focus-visible{outline:3px solid var(--ocre);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.row{grid-template-columns:1fr}}
+.btn{display:inline-block;margin-top:16px;padding:12px 18px;border:0;border-radius:10px;cursor:pointer;
+  background:var(--ocre);color:#1B1F3B;font:700 1rem system-ui,sans-serif}
+.btn.alt{background:transparent;color:var(--text);border:1.5px solid var(--line);margin-left:8px}
+.out{margin-top:20px;padding:16px;background:var(--card);border:1.5px solid var(--line);border-left:6px solid var(--ocre);
+  border-radius:10px;white-space:pre-wrap;min-height:60px}
+.out:empty::before{content:"Votre prompt apparaîtra ici.";color:var(--muted)}
+h2{font-size:1.15rem;margin:30px 0 8px}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--card);
+  font:.9rem system-ui,sans-serif;cursor:pointer}
+.hist small{color:var(--muted);display:block}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;font:600 .9rem system-ui,sans-serif;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+#install{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Atelier IA</h1>
+  <p>Préparez des prompts clairs pour le texte, la voix et l’image. Fonctionne aussi sans connexion.</p>
+  <nav role="tablist" aria-label="Outils">
+    <button role="tab" aria-selected="true" data-tab="texte">Texte</button>
+    <button role="tab" aria-selected="false" data-tab="voix">Voix off</button>
+    <button role="tab" aria-selected="false" data-tab="image">Image</button>
+  </nav>
+</div></header>
+
+<main><div class="wrap">
+
+<section id="texte">
+  <label for="t-tache">Que voulez-vous obtenir ?</label>
+  <select id="t-tache">
+    <option>Rédiger une lettre</option><option>Résumer un document</option><option>Écrire un message WhatsApp</option>
+    <option>Préparer une fiche pédagogique</option><option>Écrire une annonce de vente</option>
+  </select>
+  <label for="t-sujet">Sujet et détails</label>
+  <textarea id="t-sujet" placeholder="Ex. : demande de congé de 3 jours à mon directeur"></textarea>
+  <div class="row">
+    <div><label for="t-ton">Ton</label>
+      <select id="t-ton"><option>formel</option><option>amical</option><option>persuasif</option><option>simple</option></select></div>
+    <div><label for="t-long">Longueur</label>
+      <select id="t-long"><option>courte</option><option>moyenne</option><option>détaillée</option></select></div>
+  </div>
+  <button class="btn" data-make="texte">Créer le prompt</button>
+</section>
+
+<section id="voix" hidden>
+  <label for="v-texte">Texte à lire</label>
+  <textarea id="v-texte" placeholder="Collez ici le texte de votre voix off"></textarea>
+  <div class="row">
+    <div><label for="v-voix">Voix</label><select id="v-voix"></select></div>
+    <div><label for="v-vitesse">Vitesse</label>
+      <select id="v-vitesse"><option value=".8">Lente</option><option value="1" selected>Normale</option><option value="1.2">Rapide</option></select></div>
+  </div>
+  <button class="btn" id="v-lire">Écouter</button>
+  <button class="btn alt" id="v-stop">Arrêter</button>
+  <p class="out" id="v-note" style="min-height:0">La voix dépend de votre appareil. Pour une voix plus naturelle, copiez le texte dans un outil de synthèse vocale.</p>
+</section>
+
+<section id="image" hidden>
+  <label for="i-sujet">Sujet de l’image</label>
+  <textarea id="i-sujet" placeholder="Ex. : affiche pour une boutique d’accessoires de téléphone"></textarea>
+  <div class="row">
+    <div><label for="i-style">Style</label>
+      <select id="i-style"><option>photo réaliste</option><option>illustration moderne</option><option>affiche publicitaire</option><option>portrait de studio</option><option>aquarelle</option></select></div>
+    <div><label for="i-format">Format</label>
+      <select id="i-format"><option>carré 1:1</option><option>portrait 4:5</option><option>vertical 9:16</option><option>paysage 16:9</option></select></div>
+  </div>
+  <label for="i-couleurs">Couleurs et ambiance</label>
+  <input id="i-couleurs" placeholder="Ex. : bleu nuit et or, lumière chaude">
+  <button class="btn" data-make="image">Créer le prompt</button>
+</section>
+
+<div class="out" id="out" aria-live="polite"></div>
+<button class="btn" id="copy">Copier</button>
+<button class="btn alt" id="install">Installer l’application</button>
+
+<h2>Prompts récents</h2>
+<ul class="hist" id="hist"></ul>
+
+</div></main>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const out = $('#out'), toast = $('#toast');
+let H = [];
+try { H = JSON.parse(localStorage.getItem('atelier-hist') || '[]'); } catch (e) {}
+
+function say(msg){ toast.textContent = msg; toast.classList.add('on'); setTimeout(()=>toast.classList.remove('on'), 1600); }
+
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  ['texte','voix','image'].forEach(id => $('#'+id).hidden = id !== b.dataset.tab);
+}));
+
+const make = {
+  texte(){
+    const s = $('#t-sujet').value.trim(); if(!s) return null;
+    return `Tu es un rédacteur professionnel francophone. Tâche : ${$('#t-tache').value.toLowerCase()}.\nSujet : ${s}\nTon : ${$('#t-ton').value}. Longueur : ${$('#t-long').value}.\nÉcris en français correct, structure le texte clairement et ne rajoute aucune information inventée.`;
+  },
+  image(){
+    const s = $('#i-sujet').value.trim(); if(!s) return null;
+    const c = $('#i-couleurs').value.trim();
+    return `Crée une image : ${s}.\nStyle : ${$('#i-style').value}. Format : ${$('#i-format').value}.${c ? `\nCouleurs et ambiance : ${c}.` : ''}\nComposition nette, détails soignés, texte lisible s’il y en a, pas de déformation.`;
+  }
+};
+
+document.querySelectorAll('[data-make]').forEach(b => b.addEventListener('click', () => {
+  const p = make[b.dataset.make]();
+  if(!p){ say('Décrivez d’abord votre sujet'); return; }
+  out.textContent = p;
+  H.unshift({ kind: b.dataset.make, text: p, t: Date.now() });
+  H = H.slice(0, 10);
+  try { localStorage.setItem('atelier-hist', JSON.stringify(H)); } catch (e) {}
+  render();
+}));
+
+$('#copy').addEventListener('click', async () => {
+  if(!out.textContent){ say('Rien à copier'); return; }
+  try { await navigator.clipboard.writeText(out.textContent); say('Copié'); } catch(e){ say('Copie impossible'); }
+});
+
+function render(){
+  const ul = $('#hist'); ul.innerHTML = '';
+  if(!H.length){ ul.innerHTML = '<li style="cursor:default">Aucun prompt pour le moment.</li>'; return; }
+  H.forEach(h => {
+    const li = document.createElement('li');
+    const d = new Date(h.t).toLocaleString('fr-FR', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+    li.innerHTML = '<small></small><span></span>';
+    li.firstChild.textContent = (h.kind === 'texte' ? 'Texte' : 'Image') + ' · ' + d;
+    li.lastChild.textContent = h.text.split('\n')[0].slice(0, 90);
+    li.addEventListener('click', () => { out.textContent = h.text; window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    ul.appendChild(li);
+  });
+}
+render();
+
+/* Voix off */
+const synth = window.speechSynthesis;
+function loadVoices(){
+  if(!synth) return;
+  const sel = $('#v-voix'), vs = synth.getVoices();
+  const fr = vs.filter(v => v.lang.toLowerCase().startsWith('fr'));
+  sel.innerHTML = '';
+  (fr.length ? fr : vs).forEach(v => {
+    const o = document.createElement('option'); o.value = v.name; o.textContent = `${v.name} (${v.lang})`; sel.appendChild(o);
+  });
+}
+if(synth){ loadVoices(); synth.onvoiceschanged = loadVoices; }
+$('#v-lire').addEventListener('click', () => {
+  const t = $('#v-texte').value.trim();
+  if(!synth){ say('Voix non disponible sur cet appareil'); return; }
+  if(!t){ say('Collez d’abord un texte'); return; }
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  const v = synth.getVoices().find(x => x.name === $('#v-voix').value);
+  if(v){ u.voice = v; u.lang = v.lang; } else u.lang = 'fr-FR';
+  u.rate = parseFloat($('#v-vitesse').value);
+  synth.speak(u);
+});
+$('#v-stop').addEventListener('click', () => synth && synth.cancel());
+
+/* Installation + hors ligne */
+let deferred;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#install').style.display = 'inline-block'; });
+$('#install').addEventListener('click', async () => { if(deferred){ deferred.prompt(); deferred = null; $('#install').style.display = 'none'; } });
+if('serviceWorker' in navigator){ window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+</script>
+</body>
+</html>
